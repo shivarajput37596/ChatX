@@ -632,7 +632,7 @@
     document.getElementById('my-profile-btn').addEventListener('click', () => openProfileModal());
 
     // AI Switch & Voice Speed Toolbar Controls
-    document.getElementById('rail-ai-switch-btn').addEventListener('click', () => toggleSwitchAI());
+    document.getElementById('header-ai-switch-btn').addEventListener('click', () => toggleSwitchAI());
     document.getElementById('ai-pick-girl').addEventListener('click', () => openAIConversation('girl'));
     document.getElementById('ai-pick-boy').addEventListener('click', () => openAIConversation('boy'));
     document.getElementById('ai-voice-settings-btn').addEventListener('click', () => openAIVoiceSettingsModal());
