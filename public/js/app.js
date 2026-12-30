@@ -137,7 +137,8 @@
     aiAutoVoice: localStorage.getItem(AUTO_VOICE_KEY) === '1',
     aiGirlVoiceName: localStorage.getItem(GIRL_VOICE_KEY) || '',
     aiBoyVoiceName: localStorage.getItem(BOY_VOICE_KEY) || '',
-    cachedVoices: []
+    cachedVoices: [],
+    deferredInstallPrompt: null
   };
 
   const ICON_SINGLE_TICK = `<span class="tick" title="Sent"><svg viewBox="0 0 16 15" width="15" height="14" fill="currentColor"><path d="M10.91 3.316l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/></svg></span>`;
@@ -147,6 +148,7 @@
     utils.initTheme();
     applyWallpaper();
     preloadSpeechVoices();
+    registerPWA();
     bindAuthUI();
     bindShellUI();
     initEmojiPicker();
@@ -557,8 +559,8 @@
       });
     });
 
+    document.getElementById('install-app-btn').addEventListener('click', () => handleInstallApp());
     document.getElementById('admin-panel-btn').addEventListener('click', () => openAdminPanelModal());
-    document.getElementById('theme-toggle-btn').addEventListener('click', () => utils.toggleTheme());
     document.getElementById('my-profile-btn').addEventListener('click', () => openProfileModal());
 
     // AI Switch & Voice Speed Toolbar Controls
@@ -617,6 +619,13 @@
     document.getElementById('mobile-back-btn').addEventListener('click', () => {
       document.body.classList.remove('mobile-chat-open');
     });
+    document.getElementById('chat-header-avatar').addEventListener('click', (e) => {
+      const conv = getConversation(state.activeConvId);
+      if (conv && conv.avatarUrl) {
+        e.stopPropagation();
+        openAvatarViewer(conv);
+      }
+    });
     document.getElementById('chat-header-info').addEventListener('click', () => toggleInfoDrawer(true));
     document.getElementById('close-drawer-btn').addEventListener('click', () => toggleInfoDrawer(false));
     document.getElementById('chat-voice-call-btn').addEventListener('click', () => {
@@ -644,6 +653,8 @@
       menu.querySelector('[data-action="report"]').textContent = conv.type === 'group' ? 'Report Group' : 'Report Contact';
       menu.querySelector('[data-action="pin"]').textContent = conv.isPinned ? 'Unpin Chat' : 'Pin Chat';
       menu.querySelector('[data-action="mute"]').textContent = conv.isMuted ? 'Unmute Notifications' : 'Mute Notifications';
+      const curTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+      menu.querySelector('[data-action="theme"]').textContent = curTheme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
       menu.classList.toggle('hidden');
     });
     menu.querySelectorAll('button').forEach((btn) => {
@@ -654,6 +665,7 @@
         if (!conv) return;
         if (action === 'info') toggleInfoDrawer(true);
         else if (action === 'wallpaper') openWallpaperModal();
+        else if (action === 'theme') utils.toggleTheme();
         else if (action === 'search') openInChatSearch();
         else if (action === 'select-delete') enterSelectMode();
         else if (action === 'clear-chat') openClearChatModal(conv);
@@ -1857,6 +1869,7 @@
         </div>
       </div>
       <button type="button" class="btn-primary btn-block" id="prof-save-btn">Save Changes</button>
+      <button type="button" class="btn-secondary btn-block" id="prof-theme-btn">${(document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? '☀️ Switch to Light Mode' : '🌙 Switch to Dark Mode'}</button>
       <button type="button" class="btn-secondary btn-block" id="prof-wallpaper-btn">🖼️ Chat Wallpaper</button>
       <button type="button" class="btn-secondary btn-block" id="prof-blocked-btn">Blocked Contacts</button>
       <button type="button" class="btn-danger btn-block" id="prof-logout-btn">Log Out</button>
@@ -1864,6 +1877,12 @@
 
     const prevAv = document.getElementById('prof-preview-avatar');
     utils.renderAvatarInto(prevAv, { name: u.name, avatarColor: chosenColor, avatarUrl: chosenAvatarUrl });
+    prevAv.classList.add('dp-clickable');
+    prevAv.title = 'Click to view full DP';
+    prevAv.addEventListener('click', () => {
+      if (chosenAvatarUrl) openAvatarViewer({ name: u.name, avatarUrl: chosenAvatarUrl });
+      else utils.showToast('Upload a photo first to view full DP.');
+    });
 
     // Render unique scannable QR code for this user
     const qrCanvas = document.getElementById('my-qr-canvas');
@@ -1889,17 +1908,28 @@
       });
     });
 
-    document.getElementById('prof-avatar-file').addEventListener('change', async (e) => {
+    document.getElementById('prof-avatar-file').addEventListener('change', (e) => {
       const file = e.target.files[0];
+      e.target.value = '';
       if (!file) return;
-      try {
-        const up = await API.uploadFile(file);
-        chosenAvatarUrl = up.url;
-        utils.renderAvatarInto(prevAv, { name: document.getElementById('prof-name-input').value, avatarColor: chosenColor, avatarUrl: chosenAvatarUrl });
-        utils.showToast('Photo uploaded — click Save Changes!');
-      } catch (err) {
-        utils.showToast(err.message, 'error');
-      }
+      openDPCropperModal(file, async (croppedBlob) => {
+        try {
+          utils.showToast('Uploading cropped DP...');
+          const up = await API.uploadFile(croppedBlob, `dp-${Date.now()}.png`);
+          chosenAvatarUrl = up.url;
+          // Save immediately so DP updates across the whole app right away
+          const { user } = await API.request('/api/users/me', {
+            method: 'PATCH',
+            body: { avatarUrl: chosenAvatarUrl }
+          });
+          state.user = user;
+          utils.renderAvatarInto(document.getElementById('rail-my-avatar'), user);
+          openProfileModal();
+          utils.showToast('Profile DP cropped & updated! ✨', 'success');
+        } catch (err) {
+          utils.showToast(err.message, 'error');
+        }
+      });
     });
 
     document.getElementById('prof-save-btn').addEventListener('click', async () => {
@@ -1922,6 +1952,11 @@
       }
     });
 
+    document.getElementById('prof-theme-btn').addEventListener('click', () => {
+      utils.toggleTheme();
+      const nextTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+      document.getElementById('prof-theme-btn').textContent = nextTheme === 'dark' ? '☀️ Switch to Light Mode' : '🌙 Switch to Dark Mode';
+    });
     document.getElementById('prof-wallpaper-btn').addEventListener('click', () => openWallpaperModal());
     document.getElementById('prof-blocked-btn').addEventListener('click', () => openBlockedUsersModal());
 
@@ -1957,7 +1992,9 @@
       const peer = conv.otherUser || {};
       body.innerHTML = `
         <div class="info-hero">
-          ${utils.avatarHtml(peer, 'avatar-lg')}
+          <div id="drawer-dp-wrap" class="${peer.avatarUrl ? 'dp-clickable' : ''}" title="${peer.avatarUrl ? 'View full DP' : ''}">
+            ${utils.avatarHtml(peer, 'avatar-lg')}
+          </div>
           <h4>${utils.escapeHtml(peer.name || conv.name)}</h4>
           <p>${utils.escapeHtml(peer.chatxId || '')}</p>
         </div>
@@ -1985,6 +2022,9 @@
       `;
       document.getElementById('drawer-copy-id-btn').addEventListener('click', () => copyTextWithToast(peer.chatxId || '', `Copied ID: ${peer.chatxId}`));
       document.getElementById('drawer-show-qr-btn').addEventListener('click', () => openUserQRModal(peer));
+      if (peer.avatarUrl) {
+        document.getElementById('drawer-dp-wrap').addEventListener('click', () => openAvatarViewer(peer));
+      }
       document.getElementById('drawer-voice-btn').addEventListener('click', () => CallManager.startCall(conv, 'voice'));
       document.getElementById('drawer-video-btn').addEventListener('click', () => CallManager.startCall(conv, 'video'));
       const bBtn = document.getElementById('drawer-block-btn');
@@ -2491,6 +2531,215 @@
 
     synth.resume();
     speakNext();
+  }
+
+  // ---------- PWA DOWNLOAD / INSTALL APP ----------
+  function registerPWA() {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredInstallPrompt = e;
+    });
+    window.addEventListener('appinstalled', () => {
+      state.deferredInstallPrompt = null;
+      utils.showToast('ChatX App installed successfully! 🎉', 'success');
+    });
+  }
+
+  async function handleInstallApp() {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+      utils.showToast('ChatX App is already installed on this device! ✅', 'success');
+      return;
+    }
+    if (state.deferredInstallPrompt) {
+      state.deferredInstallPrompt.prompt();
+      const { outcome } = await state.deferredInstallPrompt.userChoice;
+      state.deferredInstallPrompt = null;
+      if (outcome === 'accepted') {
+        utils.showToast('Installing ChatX App...', 'success');
+      }
+      return;
+    }
+    // Helpful fallback instructions (e.g. iOS Safari or browser without prompt event)
+    openModal('Download / Install ChatX App', `
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">
+        <img src="logos/logo-combo-e-text.svg" alt="ChatX" width="84" height="84" style="border-radius:20px" />
+        <p style="margin:0;color:var(--text-secondary);font-size:13.5px;line-height:1.55">
+          Install <b>ChatX</b> as a fast standalone app on your phone or PC:
+        </p>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Windows / Mac (Chrome or Edge)</div>
+        <div class="info-card-val">Address bar ke right side mein <b>Install ChatX</b> icon par click karo (ya Menu ⋮ → <b>Install ChatX</b>).</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Android (Chrome)</div>
+        <div class="info-card-val">Top-right <b>⋮ Menu</b> → <b>Add to Home screen / Install app</b> dabao!</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">iPhone / iPad (Safari)</div>
+        <div class="info-card-val">Neeche <b>Share (□↑)</b> icon → <b>Add to Home Screen</b> choose karo!</div>
+      </div>
+    `);
+  }
+
+  // ---------- FULLSCREEN DP VIEWER ----------
+  function openAvatarViewer(userOrConv) {
+    if (!userOrConv || !userOrConv.avatarUrl) return;
+    document.getElementById('lightbox-img').src = userOrConv.avatarUrl;
+    document.getElementById('lightbox-caption').textContent = `${userOrConv.name || 'Profile'} — DP`;
+    document.getElementById('lightbox-download').href = userOrConv.avatarUrl;
+    document.getElementById('lightbox').classList.remove('hidden');
+  }
+
+  // ---------- INTERACTIVE DP CROPPER (Drag + Zoom + Rotate) ----------
+  function openDPCropperModal(file, onCropped) {
+    const imgUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      let scale = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+      let rotation = 0; // degrees (0, 90, 180, 270)
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      const STAGE = 280;
+      const MASK_INSET = 14;
+      const CROP_SIZE = STAGE - MASK_INSET * 2; // 252px circular area
+
+      openModal('Crop Profile Photo (DP)', `
+        <div class="crop-wrap">
+          <div class="crop-stage" id="crop-stage">
+            <canvas id="crop-canvas" width="${STAGE}" height="${STAGE}"></canvas>
+            <div class="crop-circle-mask"></div>
+          </div>
+          <div class="crop-hint">Drag photo to adjust • Use slider or scroll to zoom</div>
+          <div class="crop-controls">
+            <label class="field">
+              <span>Zoom: <strong id="crop-zoom-val">1.0x</strong></span>
+              <input type="range" id="crop-zoom-slider" class="voice-range" min="1" max="3" step="0.02" value="1" />
+            </label>
+            <div class="crop-btn-row">
+              <button type="button" class="btn-secondary" style="padding:7px 14px;font-size:12.5px" id="crop-rotate-btn">↻ Rotate 90°</button>
+              <button type="button" class="btn-secondary" style="padding:7px 14px;font-size:12.5px" id="crop-reset-btn">Reset</button>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+              <button type="button" class="btn-secondary" id="crop-cancel-btn">Cancel</button>
+              <button type="button" class="btn-primary" id="crop-apply-btn">✓ Crop &amp; Use Photo</button>
+            </div>
+          </div>
+        </div>
+      `);
+
+      const canvas = document.getElementById('crop-canvas');
+      const stage = document.getElementById('crop-stage');
+      const ctx = canvas.getContext('2d');
+      const zoomSlider = document.getElementById('crop-zoom-slider');
+
+      const getBaseScale = () => {
+        const swapped = rotation % 180 !== 0;
+        const w = swapped ? img.height : img.width;
+        const h = swapped ? img.width : img.height;
+        return Math.max(CROP_SIZE / w, CROP_SIZE / h);
+      };
+
+      const draw = () => {
+        ctx.fillStyle = '#070612';
+        ctx.fillRect(0, 0, STAGE, STAGE);
+        const effScale = getBaseScale() * scale;
+        ctx.save();
+        ctx.translate(STAGE / 2 + offsetX, STAGE / 2 + offsetY);
+        ctx.rotate((rotation * Math.PI) / 180);
+        ctx.drawImage(img, (-img.width * effScale) / 2, (-img.height * effScale) / 2, img.width * effScale, img.height * effScale);
+        ctx.restore();
+      };
+
+      draw();
+
+      stage.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        stage.setPointerCapture(e.pointerId);
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        offsetX += e.clientX - lastX;
+        offsetY += e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        draw();
+      });
+      const endDrag = () => { dragging = false; };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        scale = Math.max(1, Math.min(3, scale - e.deltaY * 0.002));
+        zoomSlider.value = scale.toFixed(2);
+        document.getElementById('crop-zoom-val').textContent = `${scale.toFixed(1)}x`;
+        draw();
+      }, { passive: false });
+
+      zoomSlider.addEventListener('input', () => {
+        scale = Number(zoomSlider.value) || 1;
+        document.getElementById('crop-zoom-val').textContent = `${scale.toFixed(1)}x`;
+        draw();
+      });
+
+      document.getElementById('crop-rotate-btn').addEventListener('click', () => {
+        rotation = (rotation + 90) % 360;
+        offsetX = 0;
+        offsetY = 0;
+        draw();
+      });
+
+      document.getElementById('crop-reset-btn').addEventListener('click', () => {
+        scale = 1; offsetX = 0; offsetY = 0; rotation = 0;
+        zoomSlider.value = '1';
+        document.getElementById('crop-zoom-val').textContent = '1.0x';
+        draw();
+      });
+
+      document.getElementById('crop-cancel-btn').addEventListener('click', () => {
+        URL.revokeObjectURL(imgUrl);
+        openProfileModal();
+      });
+
+      document.getElementById('crop-apply-btn').addEventListener('click', () => {
+        // Export crisp 512x512 PNG from exact circular crop area
+        const OUT = 512;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = OUT;
+        outCanvas.height = OUT;
+        const octx = outCanvas.getContext('2d');
+        const ratio = OUT / CROP_SIZE;
+        const effScale = getBaseScale() * scale * ratio;
+
+        octx.fillStyle = '#070612';
+        octx.fillRect(0, 0, OUT, OUT);
+        octx.save();
+        octx.translate(OUT / 2 + offsetX * ratio, OUT / 2 + offsetY * ratio);
+        octx.rotate((rotation * Math.PI) / 180);
+        octx.drawImage(img, (-img.width * effScale) / 2, (-img.height * effScale) / 2, img.width * effScale, img.height * effScale);
+        octx.restore();
+
+        outCanvas.toBlob((blob) => {
+          URL.revokeObjectURL(imgUrl);
+          if (blob && typeof onCropped === 'function') onCropped(blob);
+        }, 'image/png', 0.94);
+      });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(imgUrl);
+      utils.showToast('Could not read that image file.', 'error');
+    };
+    img.src = imgUrl;
   }
 
   // ---------- UNIQUE ID, QR CODE & SCANNER ----------

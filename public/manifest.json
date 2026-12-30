@@ -1,0 +1,25 @@
+{
+  "name": "ChatX — Real-Time Messaging & Calls",
+  "short_name": "ChatX",
+  "description": "Fast, real-time chats, groups, status stories, voice notes, AI companions, and voice/video/group calls.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070612",
+  "theme_color": "#0d0b1e",
+  "icons": [
+    {
+      "src": "logos/logo-combo-e.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "logos/logo-combo-e-text.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

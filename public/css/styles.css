@@ -1262,6 +1262,88 @@ button, input, textarea { font-family: inherit; color: inherit; }
   border-radius: 6px;
 }
 
+/* ================= DOWNLOAD APP BUTTON ================= */
+.rail-btn.install-rail {
+  color: var(--tri-cyan);
+  background: rgba(34, 211, 238, 0.10);
+  border-color: rgba(34, 211, 238, 0.25);
+}
+.rail-btn.install-rail:hover {
+  background: var(--tri-grad);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+
+/* ================= CLICKABLE FULLSCREEN DP ================= */
+.dp-clickable {
+  cursor: zoom-in !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.dp-clickable:hover {
+  transform: scale(1.04);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+/* ================= INTERACTIVE DP CROPPER ================= */
+.crop-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.crop-stage {
+  position: relative;
+  width: 280px;
+  height: 280px;
+  max-width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #070612;
+  border: 1.5px solid var(--border-strong);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.crop-stage:active {
+  cursor: grabbing;
+}
+
+.crop-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.crop-circle-mask {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(34, 211, 238, 0.9);
+  box-shadow: 0 0 0 999px rgba(7, 6, 18, 0.56), 0 0 18px rgba(34, 211, 238, 0.3);
+  pointer-events: none;
+}
+
+.crop-controls {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.crop-btn-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.crop-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
 .attach-menu {
   position: absolute; bottom: 68px; left: 54px;
   background: var(--bg-dropdown); backdrop-filter: blur(18px);

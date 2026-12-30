@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ChatX — Real-Time Messaging & Calls</title>
+  <meta name="theme-color" content="#0d0b1e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ChatX" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="logos/logo-combo-e.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -111,12 +116,11 @@
         </button>
       </div>
       <div class="rail-bottom">
+        <button class="rail-btn install-rail" id="install-app-btn" title="Download / Install ChatX App" aria-label="Download App">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
         <button class="rail-btn hidden" id="admin-panel-btn" title="Admin Panel (Ban / Remove Users & Reports)" aria-label="Admin Panel">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        </button>
-        <button class="rail-btn" id="theme-toggle-btn" title="Toggle Dark / Light mode" aria-label="Toggle theme">
-          <svg class="icon-sun" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
         </button>
         <button class="rail-avatar-btn" id="my-profile-btn" title="My Profile & Settings" aria-label="Profile">
           <div id="rail-my-avatar" class="avatar avatar-sm"></div>
@@ -272,6 +276,7 @@
         <div id="chat-dropdown-menu" class="dropdown-menu hidden">
           <button data-action="info">Contact / Group Info</button>
           <button data-action="wallpaper">Chat Wallpaper</button>
+          <button data-action="theme">☀️ Switch to Light Mode</button>
           <button data-action="pin">Pin / Unpin Chat</button>
           <button data-action="mute">Mute / Unmute Notifications</button>
           <button data-action="search">Search Messages</button>
