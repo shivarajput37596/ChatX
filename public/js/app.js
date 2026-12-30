@@ -138,8 +138,52 @@
     aiGirlVoiceName: localStorage.getItem(GIRL_VOICE_KEY) || '',
     aiBoyVoiceName: localStorage.getItem(BOY_VOICE_KEY) || '',
     cachedVoices: [],
-    deferredInstallPrompt: null
+    deferredInstallPrompt: null,
+    revealedMediaIds: new Set()
   };
+
+  const CACHE_KEY_CONVS = 'chatx_cache_convs_v1';
+  const CACHE_KEY_MSGS_PREFIX = 'chatx_cache_msgs_v1_';
+
+  function saveConvsCache() {
+    try {
+      localStorage.setItem(CACHE_KEY_CONVS, JSON.stringify(state.conversations.slice(0, 60)));
+    } catch {}
+  }
+
+  function loadConvsCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY_CONVS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.conversations = parsed;
+          renderConversations();
+        }
+      }
+    } catch {}
+  }
+
+  function saveMsgsCache(convId) {
+    try {
+      const list = (state.messagesByConv.get(convId) || []).slice(-120);
+      localStorage.setItem(`${CACHE_KEY_MSGS_PREFIX}${convId}`, JSON.stringify(list));
+    } catch {}
+  }
+
+  function loadMsgsCache(convId) {
+    try {
+      const raw = localStorage.getItem(`${CACHE_KEY_MSGS_PREFIX}${convId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.messagesByConv.set(convId, parsed);
+          return true;
+        }
+      }
+    } catch {}
+    return false;
+  }
 
   const ICON_SINGLE_TICK = `<span class="tick" title="Sent"><svg viewBox="0 0 16 15" width="15" height="14" fill="currentColor"><path d="M10.91 3.316l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/></svg></span>`;
   const ICON_DOUBLE_TICK = (isRead) => `<span class="tick ${isRead ? 'read' : ''}" title="${isRead ? 'Read' : 'Delivered'}"><svg viewBox="0 0 16 15" width="16" height="14" fill="currentColor"><path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/></svg></span>`;
@@ -192,6 +236,7 @@
     document.getElementById('admin-panel-btn').classList.toggle('hidden', !user.isAdmin);
 
     connectSocket();
+    loadConvsCache();
     await Promise.all([loadUsers(), loadConversations(), loadCalls(), loadRequests(), StatusManager.load()]);
     checkPendingConnectParam();
   }
@@ -355,6 +400,7 @@
       if (!state.messagesByConv.has(convId)) state.messagesByConv.set(convId, []);
       const list = state.messagesByConv.get(convId);
       if (!list.some((m) => m.id === message.id)) list.push(message);
+      saveMsgsCache(convId);
 
       const conv = getConversation(convId);
       if (!conv) loadConversations();
@@ -404,8 +450,8 @@
 
     socket.on('message:receipt', ({ conversationId, messageIds, readerId, type }) => {
       const list = state.messagesByConv.get(conversationId);
+      const idSet = new Set(messageIds || []);
       if (list) {
-        const idSet = new Set(messageIds || []);
         for (const m of list) {
           if (!idSet.has(m.id)) continue;
           m.deliveredTo = Array.isArray(m.deliveredTo) ? m.deliveredTo : [m.senderId];
@@ -415,8 +461,23 @@
             if (!m.readBy.includes(readerId)) m.readBy.push(readerId);
           }
         }
+        saveMsgsCache(conversationId);
       }
-      if (state.activeConvId === conversationId) renderMessages(false);
+      // Patch ONLY the tick SVG in-place so videos/images/audio NEVER reload or blink!
+      if (state.activeConvId === conversationId) {
+        const conv = getConversation(conversationId);
+        if (conv && list) {
+          for (const msgId of idSet) {
+            const msg = list.find((m) => m.id === msgId);
+            const row = document.getElementById(`msg-${msgId}`);
+            if (!msg || !row) continue;
+            const meta = row.querySelector('.msg-meta');
+            if (meta) {
+              meta.innerHTML = `<span>${utils.formatTime(msg.createdAt)}</span>${renderTickForMessage(msg, conv)}`;
+            }
+          }
+        }
+      }
       renderConversations();
     });
 
@@ -489,6 +550,7 @@
     try {
       const { conversations } = await API.request('/api/conversations');
       state.conversations = conversations || [];
+      saveConvsCache();
       renderConversations();
       if (state.activeConvId) renderChatHeader();
     } catch (err) {
@@ -497,9 +559,14 @@
   }
 
   async function loadMessages(convId) {
+    // Show cached messages immediately (no flicker/empty flash)
+    if (!state.messagesByConv.has(convId) && loadMsgsCache(convId)) {
+      if (state.activeConvId === convId) renderMessages(true);
+    }
     try {
       const { messages } = await API.request(`/api/conversations/${convId}/messages`);
       state.messagesByConv.set(convId, messages || []);
+      saveMsgsCache(convId);
       if (state.activeConvId === convId) renderMessages(true);
     } catch (err) {
       utils.showToast(err.message, 'error');
@@ -543,6 +610,7 @@
       const bT = b.lastMessage ? b.lastMessage.createdAt : b.updatedAt;
       return bT - aT;
     });
+    saveConvsCache();
   }
 
   function bindShellUI() {
@@ -653,6 +721,7 @@
       menu.querySelector('[data-action="report"]').textContent = conv.type === 'group' ? 'Report Group' : 'Report Contact';
       menu.querySelector('[data-action="pin"]').textContent = conv.isPinned ? 'Unpin Chat' : 'Pin Chat';
       menu.querySelector('[data-action="mute"]').textContent = conv.isMuted ? 'Unmute Notifications' : 'Mute Notifications';
+      menu.querySelector('[data-action="media-visibility"]').textContent = conv.mediaHidden ? '🙈 Media Visibility: Off' : '🖼️ Media Visibility: On';
       const curTheme = document.documentElement.getAttribute('data-theme') || 'dark';
       menu.querySelector('[data-action="theme"]').textContent = curTheme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
       menu.classList.toggle('hidden');
@@ -665,6 +734,7 @@
         if (!conv) return;
         if (action === 'info') toggleInfoDrawer(true);
         else if (action === 'wallpaper') openWallpaperModal();
+        else if (action === 'media-visibility') await toggleMediaVisibility(conv);
         else if (action === 'theme') utils.toggleTheme();
         else if (action === 'search') openInChatSearch();
         else if (action === 'select-delete') enterSelectMode();
@@ -994,6 +1064,13 @@
     const conv = getConversation(state.activeConvId);
     if (!listEl || !conv) return;
     const prevScrollTop = msgContainer ? msgContainer.scrollTop : 0;
+
+    // Save active video playback state so videos NEVER reset to 0:00 on re-render!
+    const videoStates = new Map();
+    listEl.querySelectorAll('video[data-vid-id]').forEach((v) => {
+      videoStates.set(v.getAttribute('data-vid-id'), { time: v.currentTime, paused: v.paused });
+    });
+
     const messages = state.messagesByConv.get(conv.id) || [];
 
     const memberMap = new Map();
@@ -1049,12 +1126,28 @@
             </div>
           </div>`;
       } else {
-        if (msg.type === 'gif') {
+        const isMediaHiddenForMsg = Boolean(
+          conv.mediaHidden &&
+          ['image', 'video', 'gif'].includes(msg.type) &&
+          !state.revealedMediaIds.has(msg.id)
+        );
+        if (isMediaHiddenForMsg) {
+          const icon = msg.type === 'video' ? '🎬' : (msg.type === 'gif' ? '🎞️' : '📷');
+          const label = msg.type === 'video' ? 'Video hidden' : (msg.type === 'gif' ? 'GIF hidden' : 'Photo hidden');
+          contentHtml += `
+            <button type="button" class="media-hidden-card" data-reveal-msg="${utils.escapeHtml(msg.id)}">
+              <span class="media-hidden-icon">${icon}</span>
+              <span>
+                <div class="media-hidden-title">${label}</div>
+                <div class="media-hidden-sub">Media Visibility Off • Tap to view</div>
+              </span>
+            </button>`;
+        } else if (msg.type === 'gif') {
           contentHtml += `<div class="msg-gif"><img src="${utils.escapeHtml(msg.mediaUrl)}" alt="GIF" loading="lazy" /><span class="gif-corner-badge">GIF</span></div>`;
         } else if (msg.type === 'image') {
           contentHtml += `<div class="msg-media"><img src="${utils.escapeHtml(msg.mediaUrl)}" alt="Photo" data-lightbox="${utils.escapeHtml(msg.mediaUrl)}" data-caption="${utils.escapeHtml(msg.text)}" loading="lazy" /></div>`;
         } else if (msg.type === 'video') {
-          contentHtml += `<div class="msg-media"><video src="${utils.escapeHtml(msg.mediaUrl)}" controls playsinline preload="metadata"></video></div>`;
+          contentHtml += `<div class="msg-media"><video data-vid-id="${utils.escapeHtml(msg.id)}" src="${utils.escapeHtml(msg.mediaUrl)}" controls playsinline preload="metadata"></video></div>`;
         } else if (msg.type === 'audio') {
           contentHtml += `
             <div class="voice-player" data-audio-url="${utils.escapeHtml(msg.mediaUrl)}" data-duration="${msg.duration || 0}">
@@ -1140,6 +1233,18 @@
 
     listEl.innerHTML = htmlParts.join('');
     state.lastNewMsgId = null;
+    // Restore video playback state so videos stay right where you left them!
+    listEl.querySelectorAll('video[data-vid-id]').forEach((v) => {
+      const saved = videoStates.get(v.getAttribute('data-vid-id'));
+      if (saved && saved.time > 0) {
+        const restore = () => {
+          try { v.currentTime = saved.time; } catch {}
+          if (!saved.paused) v.play().catch(() => {});
+        };
+        if (v.readyState >= 1) restore();
+        else v.addEventListener('loadedmetadata', restore, { once: true });
+      }
+    });
     bindMessageEvents(listEl, msgMap);
     if (shouldScroll) {
       scrollToBottom(false);
@@ -1163,6 +1268,13 @@
       });
       return;
     }
+
+    container.querySelectorAll('[data-reveal-msg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.revealedMediaIds.add(btn.getAttribute('data-reveal-msg'));
+        renderMessages(false);
+      });
+    });
 
     container.querySelectorAll('[data-lightbox]').forEach((img) => {
       img.addEventListener('click', () => {
@@ -2009,6 +2121,15 @@
           <div class="info-card-label">About</div>
           <div class="info-card-val">${utils.escapeHtml(peer.about || 'Hey there! I am using ChatX.')}</div>
         </div>
+        <div class="info-card">
+          <div class="mv-toggle-row">
+            <div>
+              <div class="info-card-label" style="margin:0">Media Visibility</div>
+              <div class="member-sub">${conv.mediaHidden ? 'Photos & videos hidden until tapped' : 'Show photos, videos & GIFs automatically'}</div>
+            </div>
+            <button type="button" class="mv-pill-btn ${conv.mediaHidden ? '' : 'on'}" id="drawer-mv-btn">${conv.mediaHidden ? 'OFF' : 'ON'}</button>
+          </div>
+        </div>
         <div style="display:flex;gap:8px">
           <button class="btn-primary" style="flex:1" id="drawer-voice-btn">📞 Voice Call</button>
           <button class="btn-secondary" style="flex:1" id="drawer-video-btn">📹 Video Call</button>
@@ -2027,6 +2148,7 @@
       }
       document.getElementById('drawer-voice-btn').addEventListener('click', () => CallManager.startCall(conv, 'voice'));
       document.getElementById('drawer-video-btn').addEventListener('click', () => CallManager.startCall(conv, 'video'));
+      document.getElementById('drawer-mv-btn').addEventListener('click', () => toggleMediaVisibility(conv));
       const bBtn = document.getElementById('drawer-block-btn');
       if (bBtn) bBtn.addEventListener('click', () => {
         if (conv.blockedByMe) unblockTargetUser(peer);
@@ -2050,6 +2172,15 @@
       <div class="info-card">
         <div class="info-card-label">Description</div>
         <div class="info-card-val">${utils.escapeHtml(conv.description || 'No description added.')}</div>
+      </div>
+      <div class="info-card">
+        <div class="mv-toggle-row">
+          <div>
+            <div class="info-card-label" style="margin:0">Media Visibility</div>
+            <div class="member-sub">${conv.mediaHidden ? 'Photos & videos hidden until tapped' : 'Show photos, videos & GIFs automatically'}</div>
+          </div>
+          <button type="button" class="mv-pill-btn ${conv.mediaHidden ? '' : 'on'}" id="drawer-gmv-btn">${conv.mediaHidden ? 'OFF' : 'ON'}</button>
+        </div>
       </div>
       <div class="info-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -2084,6 +2215,7 @@
 
     document.getElementById('drawer-gvoice-btn').addEventListener('click', () => CallManager.startCall(conv, 'voice'));
     document.getElementById('drawer-gvideo-btn').addEventListener('click', () => CallManager.startCall(conv, 'video'));
+    document.getElementById('drawer-gmv-btn').addEventListener('click', () => toggleMediaVisibility(conv));
     document.getElementById('drawer-leave-group-btn').addEventListener('click', async () => {
       await API.request(`/api/conversations/${conv.id}/members/${state.user.id}`, { method: 'DELETE' });
       utils.showToast('You left the group');
@@ -2740,6 +2872,29 @@
       utils.showToast('Could not read that image file.', 'error');
     };
     img.src = imgUrl;
+  }
+
+  // ---------- MEDIA VISIBILITY TOGGLE ----------
+  async function toggleMediaVisibility(conv) {
+    if (!conv) return;
+    const nextHidden = !conv.mediaHidden;
+    try {
+      const res = await API.request(`/api/conversations/${conv.id}`, {
+        method: 'PATCH',
+        body: { mediaHidden: nextHidden }
+      });
+      if (res.conversation) {
+        upsertConversation(res.conversation);
+      }
+      if (!nextHidden) {
+        state.revealedMediaIds.clear();
+      }
+      if (state.activeConvId === conv.id) renderMessages(false);
+      if (!document.getElementById('info-drawer').classList.contains('hidden')) renderInfoDrawer();
+      utils.showToast(nextHidden ? 'Media Visibility turned OFF — media hidden until tapped.' : 'Media Visibility turned ON — all media visible!', 'success');
+    } catch (err) {
+      utils.showToast(err.message, 'error');
+    }
   }
 
   // ---------- UNIQUE ID, QR CODE & SCANNER ----------

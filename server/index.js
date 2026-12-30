@@ -53,6 +53,7 @@ const INLINE_SAFE_EXT = new Set([
 app.use('/uploads', (req, res, next) => {
   const ext = path.extname(req.path || '').toLowerCase();
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   if (!INLINE_SAFE_EXT.has(ext)) {
     res.setHeader('Content-Disposition', 'attachment');
   }
@@ -687,7 +688,7 @@ app.patch('/api/conversations/:id', requireAuth, (req, res) => {
   if (!conv || !conv.members.includes(req.user.id)) {
     return res.status(404).json({ error: 'Conversation not found.' });
   }
-  const { name, description, avatarUrl, pinned, muted } = req.body || {};
+  const { name, description, avatarUrl, pinned, muted, mediaHidden } = req.body || {};
   if (typeof pinned === 'boolean') {
     conv.pinnedBy = conv.pinnedBy || [];
     if (pinned && !conv.pinnedBy.includes(req.user.id)) conv.pinnedBy.push(req.user.id);
@@ -697,6 +698,11 @@ app.patch('/api/conversations/:id', requireAuth, (req, res) => {
     conv.mutedBy = conv.mutedBy || [];
     if (muted && !conv.mutedBy.includes(req.user.id)) conv.mutedBy.push(req.user.id);
     if (!muted) conv.mutedBy = conv.mutedBy.filter((id) => id !== req.user.id);
+  }
+  if (typeof mediaHidden === 'boolean') {
+    conv.mediaHiddenBy = conv.mediaHiddenBy || [];
+    if (mediaHidden && !conv.mediaHiddenBy.includes(req.user.id)) conv.mediaHiddenBy.push(req.user.id);
+    if (!mediaHidden) conv.mediaHiddenBy = conv.mediaHiddenBy.filter((id) => id !== req.user.id);
   }
 
   if (conv.type === 'group') {

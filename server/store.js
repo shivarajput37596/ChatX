@@ -769,6 +769,7 @@ class Store {
       otherUser,
       isPinned: (conv.pinnedBy || []).includes(viewerId),
       isMuted: (conv.mutedBy || []).includes(viewerId),
+      mediaHidden: (conv.mediaHiddenBy || []).includes(viewerId),
       blockedByMe: conv.type === 'direct' && otherUser ? this.isBlocked(viewerId, otherUser.id) : false,
       blockedMe: conv.type === 'direct' && otherUser ? this.isBlocked(otherUser.id, viewerId) : false,
       unreadCount,

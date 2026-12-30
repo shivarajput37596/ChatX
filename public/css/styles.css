@@ -1344,6 +1344,71 @@ button, input, textarea { font-family: inherit; color: inherit; }
   text-align: center;
 }
 
+/* ================= MEDIA VISIBILITY PLACEHOLDER ================= */
+.media-hidden-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 225px;
+  padding: 12px 14px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: var(--bubble-reply-bg);
+  border: 1px dashed var(--border-strong);
+  cursor: pointer;
+  color: var(--text-primary);
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.media-hidden-card:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.media-hidden-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--tri-grad-soft);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.media-hidden-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+.media-hidden-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.mv-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mv-pill-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.mv-pill-btn.on {
+  background: var(--tri-grad);
+  border-color: transparent;
+  color: #fff;
+}
+
 .attach-menu {
   position: absolute; bottom: 68px; left: 54px;
   background: var(--bg-dropdown); backdrop-filter: blur(18px);
