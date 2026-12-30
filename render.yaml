@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: chatx
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: chatx
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: CHATX_SECRET
+        generateValue: true

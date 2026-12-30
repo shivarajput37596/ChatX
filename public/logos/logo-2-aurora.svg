@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1d24"/>
+      <stop offset="100%" stop-color="#070d12"/>
+    </linearGradient>
+    <linearGradient id="ribA" x1="22" y1="26" x2="104" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="50%" stop-color="#00e5a0"/>
+      <stop offset="100%" stop-color="#25d366"/>
+    </linearGradient>
+    <linearGradient id="ribB" x1="104" y1="26" x2="24" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="55%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <filter id="glow2" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#bg2)"/>
+  <rect x="2" y="2" width="124" height="124" rx="30" stroke="url(#ribA)" stroke-opacity="0.35" stroke-width="2.5"/>
+  <g filter="url(#glow2)">
+    <path d="M29 33c0-5 4-9 9-9h10c3 0 6 1.5 8 4l43 56c3.5 4.6 3 11.2-1.2 15.1L86 108c-4.3 3.9-11 3.3-14.5-1.3L31 53c-1.3-1.7-2-3.7-2-5.8V33Z" fill="url(#ribA)"/>
+    <path d="M99 33c0-5-4-9-9-9H80c-3 0-6 1.5-8 4L29 84c-3.5 4.6-3 11.2 1.2 15.1L42 108c4.3 3.9 11 3.3 14.5-1.3L97 53c1.3-1.7 2-3.7 2-5.8V33Z" fill="url(#ribB)" fill-opacity="0.88"/>
+  </g>
+</svg>

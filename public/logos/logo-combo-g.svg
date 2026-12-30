@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#17142b"/>
+      <stop offset="100%" stop-color="#091318"/>
+    </linearGradient>
+    <linearGradient id="mintG" x1="20" y1="22" x2="108" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2ee673"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="royalG" x1="108" y1="22" x2="20" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f472b6"/>
+      <stop offset="52%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#bgG)"/>
+  <rect x="2" y="2" width="124" height="124" rx="30" stroke="#ffffff" stroke-opacity="0.1" stroke-width="2"/>
+  <rect x="21" y="49" width="86" height="28" rx="14" transform="rotate(44 64 63)" fill="url(#mintG)"/>
+  <rect x="21" y="49" width="86" height="28" rx="14" transform="rotate(-44 64 63)" fill="url(#royalG)" fill-opacity="0.93"/>
+  <path d="M24 98l8-16 10 10-18 6Z" fill="#3b82f6"/>
+  <path d="M104 98l-8-16-10 10 18 6Z" fill="#06b6d4"/>
+  <circle cx="64" cy="63" r="6" fill="#ffffff" fill-opacity="0.95"/>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bgA" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#191630"/>
+      <stop offset="100%" stop-color="#0b0d19"/>
+    </linearGradient>
+    <linearGradient id="royalA" x1="48" y1="36" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ec4899"/>
+      <stop offset="52%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <filter id="shA" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#7c3aed" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#bgA)"/>
+  <rect x="2" y="2" width="124" height="124" rx="30" stroke="url(#royalA)" stroke-opacity="0.35" stroke-width="2.2"/>
+  <path d="M22 38a15 15 0 0 1 15-15h33a15 15 0 0 1 15 15v22a15 15 0 0 1-15 15H43L22 92V38Z" fill="#ffffff" fill-opacity="0.96"/>
+  <g filter="url(#shA)">
+    <path d="M106 54a15 15 0 0 0-15-15H65a15 15 0 0 0-15 15v22a15 15 0 0 0 15 15h23l18 15V54Z" fill="url(#royalA)" fill-opacity="0.96"/>
+    <path d="M67 54 89 76M89 54 67 76" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round"/>
+  </g>
+</svg>

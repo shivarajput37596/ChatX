@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatX — Choose Your Logo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(0, 200, 150, 0.16), transparent 42%),
+        radial-gradient(circle at 82% 85%, rgba(56, 189, 248, 0.14), transparent 42%),
+        #080f13;
+      color: #eef3f6;
+      padding: 40px 20px;
+    }
+    .wrap { max-width: 1000px; margin: 0 auto; text-align: center; }
+    h1 { font-size: 32px; font-weight: 800; margin: 0 0 8px; letter-spacing: -0.02em; }
+    h1 span {
+      background: linear-gradient(135deg, #25d366, #00d29b, #38bdf8);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    p { color: #92a4af; margin: 0 0 34px; font-size: 15px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: rgba(16, 28, 35, 0.85);
+      border: 1px solid rgba(148, 174, 189, 0.18);
+      border-radius: 22px;
+      padding: 28px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: #00d29b;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(0, 200, 150, 0.18);
+    }
+    .card img { width: 120px; height: 120px; display: block; border-radius: 28px; }
+    .num {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      color: #00e5a0; background: rgba(0, 200, 150, 0.14);
+      padding: 4px 12px; border-radius: 999px;
+    }
+    .name { font-size: 18px; font-weight: 700; }
+    .desc { font-size: 13px; color: #92a4af; line-height: 1.45; }
+    .preview-bar {
+      display: flex; align-items: center; gap: 9px;
+      background: #0d161b; border: 1px solid rgba(255,255,255,0.08);
+      padding: 8px 14px; border-radius: 12px; width: 100%; justify-content: center;
+    }
+    .preview-bar img { width: 26px; height: 26px; border-radius: 7px; }
+    .preview-bar span { font-weight: 800; font-size: 15px; }
+    .back {
+      display: inline-block; margin-top: 32px; color: #2ee673;
+      text-decoration: none; font-weight: 700; font-size: 14px;
+      border: 1px solid rgba(46, 230, 115, 0.4); padding: 10px 20px; border-radius: 999px;
+    }
+    .back:hover { background: rgba(46, 230, 115, 0.12); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Choose Your <span>ChatX</span> Logo</h1>
+    <p>Naye <strong>Logo #3 + #5 Combos (A, B, C)</strong> sabse upar add kar diye hain — jo pasand aaye bas uska naam/number bata do!</p>
+
+    <h2 style="text-align:left;font-size:18px;margin:0 0 14px;color:#ec4899">⭐ Combo E with "ChatX" Text</h2>
+    <div class="grid" style="margin-bottom:36px">
+      <div class="card" style="border-color:rgba(236,72,153,0.65);box-shadow:0 0 28px rgba(236,72,153,0.16)">
+        <span class="num" style="color:#f472b6;background:rgba(236,72,153,0.2)">COMBO E • SQUARE</span>
+        <img src="logos/logo-combo-e-text.svg" alt="Combo E Square with ChatX text" />
+        <div class="name">Combo E + ChatX (App Icon)</div>
+        <div class="desc">Pitch-black squircle + glowing cyan × pink twin bubbles + bold ChatX wordmark inside</div>
+      </div>
+
+      <div class="card" style="border-color:rgba(34,211,238,0.6);box-shadow:0 0 28px rgba(34,211,238,0.14)">
+        <span class="num" style="color:#22d3ee;background:rgba(34,211,238,0.18)">COMBO E • WIDE</span>
+        <img src="logos/logo-combo-e-wide.svg" alt="Combo E Wide Banner" style="width:100%;max-width:290px;height:auto;border-radius:16px" />
+        <div class="name">Combo E + ChatX (Banner)</div>
+        <div class="desc">Horizontal neon header logo — perfect for Login Screen &amp; Brand Header!</div>
+      </div>
+    </div>
+
+    <h2 style="text-align:left;font-size:18px;margin:0 0 14px;color:#38bdf8">🔥 Fresh #3 + #5 Combos (D, E, F, G)</h2>
+    <div class="grid" style="margin-bottom:36px">
+      <div class="card" style="border-color:rgba(249,115,22,0.45)">
+        <span class="num" style="color:#fb923c;background:rgba(249,115,22,0.16)">COMBO D</span>
+        <img src="logos/logo-combo-d.svg" alt="Sunset Royal Twin" />
+        <div class="name">Sunset Royal Twin</div>
+        <div class="desc">Warm orange → pink → violet gradient + frosted white twin bubbles</div>
+        <div class="preview-bar"><img src="logos/logo-combo-d.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card" style="border-color:rgba(34,211,238,0.45)">
+        <span class="num" style="color:#22d3ee;background:rgba(34,211,238,0.16)">COMBO E</span>
+        <img src="logos/logo-combo-e.svg" alt="Cyber Cyan Pink Twin" />
+        <div class="name">Cyber Cyan × Pink</div>
+        <div class="desc">Pitch-black base + neon cyan &amp; hot pink-violet glowing twin bubbles</div>
+        <div class="preview-bar"><img src="logos/logo-combo-e.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card" style="border-color:rgba(255,255,255,0.4)">
+        <span class="num" style="color:#ffffff;background:rgba(255,255,255,0.16)">COMBO F</span>
+        <img src="logos/logo-combo-f.svg" alt="Clean White Apple Pro" />
+        <div class="name">Clean White Apple Pro</div>
+        <div class="desc">Crisp white app icon + emerald &amp; royal violet twin bubbles (pops in dark mode!)</div>
+        <div class="preview-bar"><img src="logos/logo-combo-f.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card" style="border-color:rgba(168,85,247,0.45)">
+        <span class="num" style="color:#c084fc;background:rgba(168,85,247,0.18)">COMBO G</span>
+        <img src="logos/logo-combo-g.svg" alt="Diagonal X Ribbon Bubbles" />
+        <div class="name">Diagonal X Bubbles</div>
+        <div class="desc">Two rounded mint &amp; pink-violet message pills literally forming a giant X</div>
+        <div class="preview-bar"><img src="logos/logo-combo-g.svg" alt="" /><span>ChatX</span></div>
+      </div>
+    </div>
+
+    <h2 style="text-align:left;font-size:18px;margin:0 0 14px;color:#f472b6">✨ Combo A, B, C</h2>
+    <div class="grid" style="margin-bottom:36px">
+      <div class="card" style="border-color:rgba(236,72,153,0.45)">
+        <span class="num" style="color:#f472b6;background:rgba(236,72,153,0.16)">COMBO A</span>
+        <img src="logos/logo-combo-a.svg" alt="Royal Twin-Bubble Dark" />
+        <div class="name">Royal Twin-Bubble (Dark)</div>
+        <div class="desc">Dark indigo base + sleek white &amp; pink-purple-blue twin bubbles + crisp white X</div>
+        <div class="preview-bar"><img src="logos/logo-combo-a.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card" style="border-color:rgba(124,58,237,0.5)">
+        <span class="num" style="color:#a78bfa;background:rgba(124,58,237,0.2)">COMBO B</span>
+        <img src="logos/logo-combo-b.svg" alt="Full Royal Glass Twin" />
+        <div class="name">Full Royal Glass Twin</div>
+        <div class="desc">Full pink-purple-blue gradient base + frosted glass overlapping twin bubbles + white X</div>
+        <div class="preview-bar"><img src="logos/logo-combo-b.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card" style="border-color:rgba(0,210,155,0.45)">
+        <span class="num">COMBO C</span>
+        <img src="logos/logo-combo-c.svg" alt="Emerald x Royal Fusion" />
+        <div class="name">Emerald × Royal Fusion</div>
+        <div class="desc">Dark base + green mint bubble overlapping pink-purple-blue bubble with white X</div>
+        <div class="preview-bar"><img src="logos/logo-combo-c.svg" alt="" /><span>ChatX</span></div>
+      </div>
+    </div>
+
+    <h2 style="text-align:left;font-size:18px;margin:0 0 14px;color:#92a4af">Original Concepts (#1 – #6)</h2>
+    <div class="grid">
+      <div class="card">
+        <span class="num">LOGO #1</span>
+        <img src="logos/logo-1-emerald.svg" alt="Emerald Bubble Pro" />
+        <div class="name">Emerald Bubble Pro</div>
+        <div class="desc">Classic glossy green WhatsApp-Pro style speech bubble with bold X</div>
+        <div class="preview-bar"><img src="logos/logo-1-emerald.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card">
+        <span class="num">LOGO #2</span>
+        <img src="logos/logo-2-aurora.svg" alt="Neon Aurora Ribbon" />
+        <div class="name">Neon Aurora Ribbon</div>
+        <div class="desc">Futuristic dark obsidian icon with glowing cyan, green &amp; violet X</div>
+        <div class="preview-bar"><img src="logos/logo-2-aurora.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card">
+        <span class="num">LOGO #3</span>
+        <img src="logos/logo-3-minimal.svg" alt="Minimal Twin-Bubble" />
+        <div class="name">Minimal Twin-Bubble</div>
+        <div class="desc">Clean Apple/iOS style overlapping white &amp; emerald chat bubbles</div>
+        <div class="preview-bar"><img src="logos/logo-3-minimal.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card">
+        <span class="num">LOGO #4</span>
+        <img src="logos/logo-4-spark.svg" alt="AI Spark ChatX" />
+        <div class="name">AI Spark ChatX</div>
+        <div class="desc">Emerald-to-cyan bubble with bold X &amp; glowing AI star spark</div>
+        <div class="preview-bar"><img src="logos/logo-4-spark.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card">
+        <span class="num">LOGO #5</span>
+        <img src="logos/logo-5-royal.svg" alt="Royal Violet Gradient" />
+        <div class="name">Royal Violet Gradient</div>
+        <div class="desc">Bold pink → purple → blue modern gradient with crisp white bubble</div>
+        <div class="preview-bar"><img src="logos/logo-5-royal.svg" alt="" /><span>ChatX</span></div>
+      </div>
+
+      <div class="card">
+        <span class="num">LOGO #6</span>
+        <img src="logos/logo-6-obsidian.svg" alt="Obsidian Cyber Hex" />
+        <div class="name">Obsidian Cyber Hex</div>
+        <div class="desc">Sleek matte black neon emerald hex badge with razor-sharp white X</div>
+        <div class="preview-bar"><img src="logos/logo-6-obsidian.svg" alt="" /><span>ChatX</span></div>
+      </div>
+    </div>
+
+    <a href="/" class="back">← Back to ChatX</a>
+  </div>
+</body>
+</html>

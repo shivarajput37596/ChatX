@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bgD" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="48%" stop-color="#ec4899"/>
+      <stop offset="100%" stop-color="#6d28d9"/>
+    </linearGradient>
+    <linearGradient id="glassD" x1="48" y1="36" x2="108" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#3b0764" stop-opacity="0.56"/>
+    </linearGradient>
+    <filter id="shD" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#4c1d95" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#bgD)"/>
+  <g filter="url(#shD)">
+    <path d="M22 38a15 15 0 0 1 15-15h33a15 15 0 0 1 15 15v22a15 15 0 0 1-15 15H43L22 92V38Z" fill="#ffffff" fill-opacity="0.96"/>
+    <path d="M106 54a15 15 0 0 0-15-15H65a15 15 0 0 0-15 15v22a15 15 0 0 0 15 15h23l18 15V54Z" fill="url(#glassD)" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.8"/>
+    <path d="M67 54 89 76M89 54 67 76" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round"/>
+  </g>
+</svg>
