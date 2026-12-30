@@ -1141,15 +1141,22 @@ io.on('connection', (socket) => {
         }
       }
 
-      const safeType = ['text', 'image', 'video', 'audio', 'file'].includes(type) ? type : 'text';
-      const safeMediaUrl = typeof mediaUrl === 'string' && mediaUrl.startsWith('/uploads/') ? mediaUrl : '';
+      const safeType = ['text', 'image', 'video', 'audio', 'file', 'gif'].includes(type) ? type : 'text';
+      const isValidGifUrl = safeType === 'gif' && typeof mediaUrl === 'string' && (
+        (/^data:image\/svg\+xml;charset=utf-8,/.test(mediaUrl) && !/<script|onload|onerror|javascript:/i.test(decodeURIComponent(mediaUrl))) ||
+        /^https:\/\/[^\s"'<>]+\.(gif|webp)(\?[^\s"'<>]*)?$/i.test(mediaUrl) ||
+        mediaUrl.startsWith('/uploads/')
+      );
+      const safeMediaUrl = isValidGifUrl
+        ? mediaUrl
+        : (typeof mediaUrl === 'string' && mediaUrl.startsWith('/uploads/') ? mediaUrl : '');
       const cleanText = String(text || '').trim();
       if (safeType === 'text' && !cleanText) {
         if (typeof ack === 'function') ack({ error: 'Message cannot be empty.' });
         return;
       }
       if (safeType !== 'text' && !safeMediaUrl) {
-        if (typeof ack === 'function') ack({ error: 'Media upload missing.' });
+        if (typeof ack === 'function') ack({ error: 'Media or GIF URL invalid.' });
         return;
       }
 

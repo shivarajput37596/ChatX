@@ -843,6 +843,7 @@ button, input, textarea { font-family: inherit; color: inherit; }
   min-height: 0;
   position: relative;
   overflow-y: auto;
+  overflow-anchor: auto;
   background-color: var(--bg-panel);
   background-image: var(--custom-wp-bg, var(--wallpaper-tint));
   background-size: cover;
@@ -909,9 +910,10 @@ button, input, textarea { font-family: inherit; color: inherit; }
 }
 
 /* ================= MESSAGE BUBBLES ================= */
-.msg-row { display: flex; flex-direction: column; margin: 1px 0; position: relative; animation: msgPop 0.16s ease; }
+.msg-row { display: flex; flex-direction: column; margin: 1px 0; position: relative; }
+.msg-row.is-new { animation: msgPop 0.16s ease-out; }
 @keyframes msgPop {
-  from { opacity: 0; transform: translateY(5px); }
+  from { opacity: 0.4; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .msg-row.out { align-items: flex-end; }
@@ -1096,12 +1098,19 @@ button, input, textarea { font-family: inherit; color: inherit; }
 }
 .composer-row { display: flex; align-items: flex-end; gap: 8px; }
 .composer-row textarea {
-  flex: 1; max-height: 120px; min-height: 44px; resize: none;
+  flex: 1;
+  height: 44px;
+  max-height: 120px;
+  min-height: 44px;
+  resize: none;
   border: 1px solid var(--border);
   background: var(--bg-input);
   border-radius: 22px;
   padding: 11px 16px;
-  font-size: 14.5px; line-height: 1.4; outline: none;
+  font-size: 14.5px;
+  line-height: 1.4;
+  outline: none;
+  overflow-y: auto;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .composer-row textarea:focus {
@@ -1152,6 +1161,106 @@ button, input, textarea { font-family: inherit; color: inherit; }
 .emoji-grid { flex: 1; overflow-y: auto; padding: 8px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; align-content: start; }
 .emoji-cell { border: none; background: transparent; font-size: 21px; padding: 4px; border-radius: 8px; cursor: pointer; transition: transform 0.1s ease, background 0.1s ease; }
 .emoji-cell:hover { background: var(--accent-soft); transform: scale(1.18); }
+
+/* ================= GIF BUTTON, PICKER & BUBBLE ================= */
+.gif-toggle-btn {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-input-alt);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  flex-shrink: 0;
+  align-self: center;
+  transition: all 0.15s ease;
+}
+.gif-toggle-btn:hover {
+  background: var(--tri-grad);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 3px 10px var(--accent-glow);
+}
+
+.gif-picker {
+  position: absolute;
+  bottom: 68px;
+  left: 12px;
+  width: 344px;
+  max-width: calc(100vw - 24px);
+  height: 375px;
+  background: var(--bg-dropdown);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 40;
+}
+
+.gif-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  align-content: start;
+}
+
+.gif-card {
+  border: 1px solid var(--border);
+  background: var(--bg-input-alt);
+  border-radius: 12px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.gif-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--tri-pink);
+  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.25);
+}
+.gif-card img {
+  display: block;
+  width: 100%;
+  height: 104px;
+  object-fit: cover;
+}
+
+.msg-gif {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 4px;
+  max-width: 240px;
+}
+.msg-gif img {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.gif-corner-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(6px);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
 
 .attach-menu {
   position: absolute; bottom: 68px; left: 54px;

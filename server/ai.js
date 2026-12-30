@@ -81,6 +81,13 @@ function buildGirlReply(msg, firstName, key) {
       `Ooh cool clip! ✨ Maza aa gaya dekh ke. Aur batao iske peeche ki story kya hai?`
     ]);
   }
+  if (msg.type === 'gif') {
+    return pickNonRepeating(key, [
+      `Haha cute GIF ${firstName}! 😍✨ Mujhe bhi GIFs bhejna bahut pasand hai!`,
+      `Aww loved that GIF! 💖 Bilkul vibe match ho gayi 😄`,
+      `So fun ${firstName}! 🌸 Ek aur bhejo na!`
+    ]);
+  }
   if (msg.type === 'file') {
     return pickNonRepeating(key, [
       `File mil gayi: "${msg.fileName || 'document'}" 📎 Safe and sound! Kuch aur bhi share karna hai?`,
@@ -280,6 +287,12 @@ function buildBoyReply(msg, firstName, key) {
     return pickNonRepeating(key, [
       `Crazy video hai yaar! 🎬🔥 Mast lag rahi hai!`,
       `Nice clip ${firstName}! 😎 Aur bhi aise clips hain kya?`
+    ]);
+  }
+  if (msg.type === 'gif') {
+    return pickNonRepeating(key, [
+      `Mast GIF hai bro! 😂🔥 Ekdum accurate expression!`,
+      `Haha classic GIF ${firstName}! 😎 Full vibe hai!`
     ]);
   }
   if (msg.type === 'file') {

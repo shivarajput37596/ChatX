@@ -131,6 +131,8 @@
     recStream: null,
     recCancelled: false,
     currentEmojiCat: 'smileys',
+    currentGifCat: 'all',
+    lastNewMsgId: null,
     aiVoiceRate: Number(localStorage.getItem(VOICE_RATE_KEY)) || 1.15,
     aiAutoVoice: localStorage.getItem(AUTO_VOICE_KEY) === '1',
     aiGirlVoiceName: localStorage.getItem(GIRL_VOICE_KEY) || '',
@@ -148,6 +150,7 @@
     bindAuthUI();
     bindShellUI();
     initEmojiPicker();
+    initGifPicker();
 
     StatusManager.init({
       getCurrentUser: () => state.user,
@@ -355,6 +358,7 @@
       if (!conv) loadConversations();
 
       if (state.activeConvId === convId) {
+        state.lastNewMsgId = message.id;
         renderMessages(true);
         if (message.senderId !== state.user.id && message.type !== 'system') {
           socket.emit('message:read', { conversationId: convId });
@@ -698,8 +702,10 @@
       const hasText = msgInput.value.trim().length > 0;
       sendBtn.classList.toggle('hidden', !hasText);
       micBtn.classList.toggle('hidden', hasText);
-      msgInput.style.height = 'auto';
-      msgInput.style.height = Math.min(120, msgInput.scrollHeight) + 'px';
+      const prevH = msgInput.style.height;
+      msgInput.style.height = '44px';
+      const nextH = Math.max(44, Math.min(120, msgInput.scrollHeight)) + 'px';
+      msgInput.style.height = nextH || prevH;
     };
     msgInput.addEventListener('input', () => { syncSendMic(); handleTypingInput(); });
     msgInput.addEventListener('keydown', (e) => {
@@ -737,7 +743,15 @@
     document.getElementById('emoji-btn').addEventListener('click', (e) => {
       e.stopPropagation();
       attachMenu.classList.add('hidden');
+      document.getElementById('gif-picker').classList.add('hidden');
       document.getElementById('emoji-picker').classList.toggle('hidden');
+    });
+
+    document.getElementById('gif-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      attachMenu.classList.add('hidden');
+      document.getElementById('emoji-picker').classList.add('hidden');
+      document.getElementById('gif-picker').classList.toggle('hidden');
     });
 
     micBtn.addEventListener('click', () => startVoiceRecording());
@@ -761,6 +775,7 @@
       if (!e.target.closest('#chat-dropdown-menu') && !e.target.closest('#chat-menu-btn')) menu.classList.add('hidden');
       if (!e.target.closest('#attach-menu') && !e.target.closest('#attach-btn')) attachMenu.classList.add('hidden');
       if (!e.target.closest('#emoji-picker') && !e.target.closest('#emoji-btn')) document.getElementById('emoji-picker').classList.add('hidden');
+      if (!e.target.closest('#gif-picker') && !e.target.closest('#gif-btn')) document.getElementById('gif-picker').classList.add('hidden');
     });
 
     document.addEventListener('keydown', (e) => {
@@ -769,6 +784,7 @@
         document.getElementById('lightbox').classList.add('hidden');
         StatusManager.closeViewer();
         document.getElementById('emoji-picker').classList.add('hidden');
+        document.getElementById('gif-picker').classList.add('hidden');
       }
     });
   }
@@ -837,6 +853,7 @@
         let snippet = '';
         if (m.deletedForAll) snippet = '🚫 This message was deleted';
         else if (m.type === 'image') snippet = `📷 ${m.text || 'Photo'}`;
+        else if (m.type === 'gif') snippet = `🎞️ GIF`;
         else if (m.type === 'video') snippet = `🎬 ${m.text || 'Video'}`;
         else if (m.type === 'audio') snippet = `🎤 Voice message (${utils.formatDuration(m.duration)})`;
         else if (m.type === 'file') snippet = `📎 ${m.fileName || 'Document'}`;
@@ -961,8 +978,10 @@
 
   function renderMessages(shouldScroll = false) {
     const listEl = document.getElementById('messages-list');
+    const msgContainer = document.getElementById('messages-container');
     const conv = getConversation(state.activeConvId);
     if (!listEl || !conv) return;
+    const prevScrollTop = msgContainer ? msgContainer.scrollTop : 0;
     const messages = state.messagesByConv.get(conv.id) || [];
 
     const memberMap = new Map();
@@ -1018,7 +1037,9 @@
             </div>
           </div>`;
       } else {
-        if (msg.type === 'image') {
+        if (msg.type === 'gif') {
+          contentHtml += `<div class="msg-gif"><img src="${utils.escapeHtml(msg.mediaUrl)}" alt="GIF" loading="lazy" /><span class="gif-corner-badge">GIF</span></div>`;
+        } else if (msg.type === 'image') {
           contentHtml += `<div class="msg-media"><img src="${utils.escapeHtml(msg.mediaUrl)}" alt="Photo" data-lightbox="${utils.escapeHtml(msg.mediaUrl)}" data-caption="${utils.escapeHtml(msg.text)}" loading="lazy" /></div>`;
         } else if (msg.type === 'video') {
           contentHtml += `<div class="msg-media"><video src="${utils.escapeHtml(msg.mediaUrl)}" controls playsinline preload="metadata"></video></div>`;
@@ -1086,8 +1107,9 @@
         ? `<span class="msg-select-check" aria-hidden="true">${isSelected ? '✓' : ''}</span>`
         : '';
 
+      const isNewAnim = state.lastNewMsgId && msg.id === state.lastNewMsgId;
       htmlParts.push(`
-        <div class="msg-row ${isOut ? 'out' : 'in'} ${withGap ? 'with-gap' : ''} ${state.selectMode ? 'select-mode' : ''} ${isSelected ? 'selected' : ''}" id="msg-${utils.escapeHtml(msg.id)}" data-msg-id="${utils.escapeHtml(msg.id)}">
+        <div class="msg-row ${isOut ? 'out' : 'in'} ${withGap ? 'with-gap' : ''} ${isNewAnim ? 'is-new' : ''} ${state.selectMode ? 'select-mode' : ''} ${isSelected ? 'selected' : ''}" id="msg-${utils.escapeHtml(msg.id)}" data-msg-id="${utils.escapeHtml(msg.id)}">
           ${selectCheckHtml}
           ${hoverHtml}
           <div class="msg-bubble ${msg.deletedForAll ? 'deleted' : ''}">
@@ -1105,8 +1127,13 @@
     }
 
     listEl.innerHTML = htmlParts.join('');
+    state.lastNewMsgId = null;
     bindMessageEvents(listEl, msgMap);
-    if (shouldScroll) scrollToBottom(false);
+    if (shouldScroll) {
+      scrollToBottom(false);
+    } else if (msgContainer) {
+      msgContainer.scrollTop = prevScrollTop;
+    }
   }
 
   function bindMessageEvents(container, msgMap) {
@@ -1258,7 +1285,7 @@
 
     const replyToId = state.replyTo ? state.replyTo.id : null;
     input.value = '';
-    input.style.height = 'auto';
+    input.style.height = '44px';
     document.getElementById('send-btn').classList.add('hidden');
     document.getElementById('mic-btn').classList.remove('hidden');
     clearReply();
@@ -1519,6 +1546,89 @@
 
     searchEl.addEventListener('input', renderGrid);
     renderGrid();
+  }
+
+  // ---------- GIF PICKER & SENDING ----------
+  function initGifPicker() {
+    const catsEl = document.getElementById('gif-cats');
+    const gridEl = document.getElementById('gif-grid');
+    const searchEl = document.getElementById('gif-search-input');
+    const sendUrlBtn = document.getElementById('gif-url-send-btn');
+    const cats = window.CHATX_GIF_CATEGORIES || [];
+    const gifs = window.CHATX_GIFS || [];
+
+    const renderGifs = () => {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = gifs.filter((g) => {
+        if (state.currentGifCat !== 'all' && g.cat !== state.currentGifCat) return false;
+        if (q && !q.startsWith('https://')) {
+          return `${g.title} ${g.tags} ${g.cat}`.toLowerCase().includes(q);
+        }
+        return true;
+      });
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `<div class="list-empty" style="grid-column:1/-1;padding:22px 10px">No matching GIFs. Paste any <b>https://...gif</b> link above and tap Send!</div>`;
+        return;
+      }
+      gridEl.innerHTML = filtered.map((g) =>
+        `<button type="button" class="gif-card" data-gif-id="${utils.escapeHtml(g.id)}" title="${utils.escapeHtml(g.title)}"><img src="${utils.escapeHtml(g.url)}" alt="${utils.escapeHtml(g.title)}" /></button>`
+      ).join('');
+      gridEl.querySelectorAll('.gif-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = gifs.find((x) => x.id === btn.getAttribute('data-gif-id'));
+          if (item) sendGifMessage(item.url, item.title);
+        });
+      });
+    };
+
+    catsEl.innerHTML = cats.map((c) =>
+      `<button type="button" class="emoji-cat-btn ${c.id === state.currentGifCat ? 'active' : ''}" data-gcat="${c.id}" style="font-size:12px;font-weight:700;padding:5px 10px;white-space:nowrap">${c.label}</button>`
+    ).join('');
+    catsEl.querySelectorAll('[data-gcat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.currentGifCat = btn.getAttribute('data-gcat');
+        catsEl.querySelectorAll('[data-gcat]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        searchEl.value = '';
+        renderGifs();
+      });
+    });
+
+    const trySendCustomUrl = () => {
+      const val = searchEl.value.trim();
+      if (/^https:\/\/.+\.(gif|webp)(\?.*)?$/i.test(val)) {
+        sendGifMessage(val, 'GIF');
+        searchEl.value = '';
+        renderGifs();
+      } else {
+        utils.showToast('Paste a direct https://...gif link or click a GIF below!');
+      }
+    };
+    sendUrlBtn.addEventListener('click', trySendCustomUrl);
+    searchEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && searchEl.value.trim().startsWith('https://')) {
+        e.preventDefault();
+        trySendCustomUrl();
+      }
+    });
+    searchEl.addEventListener('input', renderGifs);
+    renderGifs();
+  }
+
+  function sendGifMessage(mediaUrl, title) {
+    if (!state.activeConvId || !state.socket) return;
+    document.getElementById('gif-picker').classList.add('hidden');
+    state.socket.emit('message:send', {
+      conversationId: state.activeConvId,
+      type: 'gif',
+      text: '',
+      mediaUrl,
+      fileName: `${title || 'gif'}.svg`,
+      replyToId: state.replyTo ? state.replyTo.id : null
+    }, (res) => {
+      if (res && res.error) utils.showToast(res.error, 'error');
+    });
+    clearReply();
   }
 
   function renderCallsList() {
