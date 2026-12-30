@@ -116,9 +116,6 @@
         </button>
       </div>
       <div class="rail-bottom">
-        <button class="rail-btn install-rail" id="install-app-btn" title="Download / Install ChatX App" aria-label="Download App">
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        </button>
         <button class="rail-btn hidden" id="admin-panel-btn" title="Admin Panel (Ban / Remove Users & Reports)" aria-label="Admin Panel">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </button>
@@ -139,9 +136,15 @@
             <span class="sb-brand-sub">Real-time messaging</span>
           </div>
         </div>
-        <span class="sb-live-pill" title="Real-time server connected">
-          <span class="sb-live-dot"></span> LIVE
-        </span>
+        <div class="sb-brand-right">
+          <button type="button" id="install-app-btn" class="install-top-btn" title="Download / Install ChatX App">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+            <span>Get App</span>
+          </button>
+          <span class="sb-live-pill" title="Real-time server connected">
+            <span class="sb-live-dot"></span> LIVE
+          </span>
+        </div>
       </div>
 
       <section id="pane-chats" class="sidebar-pane active">

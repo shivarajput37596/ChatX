@@ -2666,23 +2666,47 @@
   }
 
   // ---------- PWA DOWNLOAD / INSTALL APP ----------
+  const INSTALL_FLAG_KEY = 'chatx_app_installed';
+
+  function isAppInstalled() {
+    if (localStorage.getItem(INSTALL_FLAG_KEY) === '1') return true;
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    if (window.navigator.standalone === true) return true;
+    return false;
+  }
+
+  function syncInstallButton() {
+    const btn = document.getElementById('install-app-btn');
+    if (!btn) return;
+    btn.classList.toggle('hidden', isAppInstalled());
+  }
+
+  function markAppInstalled() {
+    localStorage.setItem(INSTALL_FLAG_KEY, '1');
+    state.deferredInstallPrompt = null;
+    syncInstallButton();
+  }
+
   function registerPWA() {
+    syncInstallButton();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       state.deferredInstallPrompt = e;
+      syncInstallButton();
     });
     window.addEventListener('appinstalled', () => {
-      state.deferredInstallPrompt = null;
+      markAppInstalled();
       utils.showToast('ChatX App installed successfully! 🎉', 'success');
     });
   }
 
   async function handleInstallApp() {
-    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
-      utils.showToast('ChatX App is already installed on this device! ✅', 'success');
+    if (isAppInstalled()) {
+      syncInstallButton();
+      utils.showToast('ChatX App is already installed! ✅', 'success');
       return;
     }
     if (state.deferredInstallPrompt) {
@@ -2690,11 +2714,11 @@
       const { outcome } = await state.deferredInstallPrompt.userChoice;
       state.deferredInstallPrompt = null;
       if (outcome === 'accepted') {
+        markAppInstalled();
         utils.showToast('Installing ChatX App...', 'success');
       }
       return;
     }
-    // Helpful fallback instructions (e.g. iOS Safari or browser without prompt event)
     openModal('Download / Install ChatX App', `
       <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">
         <img src="logos/logo-combo-e-text.svg" alt="ChatX" width="84" height="84" style="border-radius:20px" />
@@ -2714,7 +2738,13 @@
         <div class="info-card-label">iPhone / iPad (Safari)</div>
         <div class="info-card-val">Neeche <b>Share (□↑)</b> icon → <b>Add to Home Screen</b> choose karo!</div>
       </div>
+      <button type="button" class="btn-primary btn-block" id="mark-installed-btn">✓ I've Downloaded / Installed It</button>
     `);
+    document.getElementById('mark-installed-btn').addEventListener('click', () => {
+      markAppInstalled();
+      closeModal();
+      utils.showToast('Done! Download button hidden now.', 'success');
+    });
   }
 
   // ---------- FULLSCREEN DP VIEWER ----------
