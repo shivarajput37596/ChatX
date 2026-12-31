@@ -86,6 +86,9 @@
     muted: false,
     videoOff: true,
     screenSharing: false,
+    facingMode: 'user',
+    currentVideoDeviceId: null,
+    splitView: false,
     durationTimer: null,
     minimized: false,
     _uiBound: false,
@@ -94,7 +97,8 @@
       getCurrentUser: () => null,
       getUsers: () => [],
       openModal: () => {},
-      closeModal: () => {}
+      closeModal: () => {},
+      openConversation: () => {}
     },
 
     init(socket, hooks) {
@@ -115,6 +119,9 @@
       document.getElementById('icb-decline-btn').addEventListener('click', () => this.declineIncoming());
       document.getElementById('call-mute-btn').addEventListener('click', () => this.toggleMute());
       document.getElementById('call-video-btn').addEventListener('click', () => this.toggleVideo());
+      document.getElementById('call-flip-btn').addEventListener('click', () => this.switchCamera());
+      document.getElementById('call-split-btn').addEventListener('click', () => this.toggleSplitView());
+      document.getElementById('call-split-top-btn').addEventListener('click', () => this.toggleSplitView());
       document.getElementById('call-screen-btn').addEventListener('click', () => this.toggleScreenShare());
       document.getElementById('call-end-btn').addEventListener('click', () => this.leaveCall());
       document.getElementById('call-minimize-btn').addEventListener('click', () => this.setMinimized(true));
@@ -197,6 +204,8 @@
       this.muted = false;
       this.videoOff = !wantVideo;
       this.screenSharing = false;
+      this.facingMode = 'user';
+      this.currentVideoDeviceId = null;
       await this._acquireLocalMedia(wantVideo);
 
       this.socket.emit('call:start', {
@@ -231,6 +240,8 @@
       this.muted = false;
       this.videoOff = !wantVideo;
       this.screenSharing = false;
+      this.facingMode = 'user';
+      this.currentVideoDeviceId = null;
       await this._acquireLocalMedia(wantVideo);
 
       this.socket.emit('call:join', {
@@ -276,7 +287,7 @@
       }
 
       const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-      const videoConstraints = { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' };
+      const videoConstraints = { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: this.facingMode || 'user' };
 
       try {
         this.localStream = await navigator.mediaDevices.getUserMedia({
@@ -284,6 +295,10 @@
           video: wantVideo ? videoConstraints : false
         });
         this.localStream.getTracks().forEach((t) => { t.enabled = true; });
+        const vTrack = this.localStream.getVideoTracks()[0];
+        if (vTrack && vTrack.getSettings) {
+          this.currentVideoDeviceId = vTrack.getSettings().deviceId || null;
+        }
         this.muted = this.localStream.getAudioTracks().length === 0;
         this.videoOff = !wantVideo || this.localStream.getVideoTracks().length === 0;
       } catch (err) {
@@ -489,9 +504,12 @@
       if (!nextOff && (!this.localStream || this.localStream.getVideoTracks().length === 0)) {
         try {
           const camStream = await navigator.mediaDevices.getUserMedia({
-            video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+            video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: this.facingMode || 'user' }
           });
           const track = camStream.getVideoTracks()[0];
+          if (track && track.getSettings) {
+            this.currentVideoDeviceId = track.getSettings().deviceId || null;
+          }
           if (!this.localStream) this.localStream = new MediaStream();
           this.localStream.addTrack(track);
           for (const entry of this.peers.values()) {
@@ -517,6 +535,193 @@
       }
       this._syncControls();
       this._emitMediaState();
+      this._renderGrid();
+    },
+
+    async switchCamera() {
+      if (this.screenSharing) {
+        utils.showToast('Screen sharing band karke camera switch karein.');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        utils.showToast('Camera switching is not supported in this browser.', 'error');
+        return;
+      }
+
+      const flipBtn = document.getElementById('call-flip-btn');
+      if (flipBtn) {
+        flipBtn.classList.remove('is-flipping');
+        void flipBtn.offsetWidth;
+        flipBtn.classList.add('is-flipping');
+      }
+
+      const prevFacing = this.facingMode || 'user';
+      const nextFacing = prevFacing === 'user' ? 'environment' : 'user';
+      const oldTrack = this.localStream ? this.localStream.getVideoTracks()[0] : null;
+      const oldDeviceId = (oldTrack && oldTrack.getSettings && oldTrack.getSettings().deviceId) || this.currentVideoDeviceId;
+
+      const tryAcquire = async (videoConstraint) => {
+        return navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraint });
+      };
+
+      const acquireNextStream = async () => {
+        // 1) Try exact facingMode first (best for phones)
+        try {
+          return await tryAcquire({
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            facingMode: { exact: nextFacing }
+          });
+        } catch (err) {
+          // 2) On devices with 2+ cameras, fall back to deviceId switching
+          let videoDevices = [];
+          try {
+            const all = await navigator.mediaDevices.enumerateDevices();
+            videoDevices = all.filter((d) => d.kind === 'videoinput');
+          } catch {}
+
+          if (videoDevices.length >= 2) {
+            const idx = videoDevices.findIndex((d) => d.deviceId && d.deviceId === oldDeviceId);
+            const nextDev = videoDevices[(idx + 1) % videoDevices.length];
+            if (nextDev && nextDev.deviceId) {
+              return await tryAcquire({
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+                deviceId: { exact: nextDev.deviceId }
+              });
+            }
+          }
+
+          if (videoDevices.length <= 1) {
+            const singleErr = new Error('ONLY_ONE_CAMERA');
+            singleErr.code = 'ONLY_ONE_CAMERA';
+            throw singleErr;
+          }
+          throw err;
+        }
+      };
+
+      let newStream = null;
+      try {
+        newStream = await acquireNextStream();
+      } catch (err) {
+        if (err && err.code === 'ONLY_ONE_CAMERA') {
+          utils.showToast('Is device me sirf 1 camera available hai.');
+          return;
+        }
+        // Many mobile browsers require stopping the active camera track before opening the other lens
+        if (oldTrack && (err.name === 'NotReadableError' || err.name === 'AbortError' || err.name === 'OverconstrainedError')) {
+          try { oldTrack.stop(); } catch {}
+          try {
+            newStream = await acquireNextStream();
+          } catch (retryErr) {
+            // Re-open previous camera so the call doesn't stay black
+            try {
+              newStream = await tryAcquire({ width: { ideal: 640 }, height: { ideal: 480 }, facingMode: prevFacing });
+              utils.showToast('Back/Front camera switch nahi ho paya — wahi camera active hai.', 'error');
+              if (newStream) {
+                const recTrack = newStream.getVideoTracks()[0];
+                if (recTrack) {
+                  await this._replaceLocalVideoTrack(recTrack, oldTrack);
+                  this.currentVideoDeviceId = (recTrack.getSettings && recTrack.getSettings().deviceId) || oldDeviceId;
+                }
+              }
+              return;
+            } catch {
+              utils.showToast(`Camera switch failed (${retryErr.name || 'blocked'}).`, 'error');
+              this.videoOff = true;
+              this._syncControls();
+              this._emitMediaState();
+              this._renderGrid();
+              return;
+            }
+          }
+        } else {
+          utils.showToast('Back/Front camera switch nahi ho paya.', 'error');
+          return;
+        }
+      }
+
+      const newTrack = newStream && newStream.getVideoTracks()[0];
+      if (!newTrack) {
+        utils.showToast('Camera track nahi mila.', 'error');
+        return;
+      }
+
+      const newSettings = newTrack.getSettings ? newTrack.getSettings() : {};
+      const actualFacing = newSettings.facingMode || nextFacing;
+      this.facingMode = actualFacing === 'environment' ? 'environment' : (actualFacing === 'user' ? 'user' : nextFacing);
+      this.currentVideoDeviceId = newSettings.deviceId || null;
+
+      await this._replaceLocalVideoTrack(newTrack, oldTrack);
+      this.videoOff = false;
+      this._syncControls();
+      this._emitMediaState();
+      this._renderGrid();
+      utils.showToast(this.facingMode === 'environment' ? '📷 Back Camera ON' : '🤳 Front Camera ON');
+    },
+
+    async _replaceLocalVideoTrack(newTrack, oldTrack) {
+      if (!this.localStream) this.localStream = new MediaStream();
+      if (oldTrack) {
+        try { this.localStream.removeTrack(oldTrack); } catch {}
+        try { oldTrack.stop(); } catch {}
+      }
+      this.localStream.addTrack(newTrack);
+      newTrack.enabled = true;
+
+      let needsRenegotiate = false;
+      for (const entry of this.peers.values()) {
+        const videoTrans = entry.pc.getTransceivers().find(
+          (tr) => tr.receiver?.track?.kind === 'video' || tr.sender?.track?.kind === 'video'
+        );
+        if (videoTrans && videoTrans.sender) {
+          await videoTrans.sender.replaceTrack(newTrack);
+          if (videoTrans.direction !== 'sendrecv') {
+            videoTrans.direction = 'sendrecv';
+            needsRenegotiate = true;
+          }
+        } else {
+          entry.pc.addTrack(newTrack, this.localStream);
+          needsRenegotiate = true;
+        }
+      }
+      if (needsRenegotiate) {
+        for (const peerId of this.peers.keys()) await this._createOfferForPeer(peerId);
+      }
+    },
+
+    toggleSplitView() {
+      this.setSplitView(!this.splitView);
+    },
+
+    setSplitView(val) {
+      this.splitView = Boolean(val);
+      const overlay = document.getElementById('call-overlay');
+      if (!this.activeCall) {
+        this.splitView = false;
+        document.body.classList.remove('call-split-active', 'split-show-list');
+        if (overlay) overlay.classList.remove('is-split');
+        return;
+      }
+
+      if (this.splitView) {
+        this.minimized = false;
+        if (overlay) {
+          overlay.classList.remove('hidden');
+          overlay.classList.add('is-split');
+        }
+        document.getElementById('call-minimized-pill').classList.add('hidden');
+        document.body.classList.add('call-split-active');
+        document.body.classList.remove('split-show-list');
+        if (this.activeCall.conversationId && typeof this.hooks.openConversation === 'function') {
+          this.hooks.openConversation(this.activeCall.conversationId);
+        }
+      } else {
+        document.body.classList.remove('call-split-active', 'split-show-list');
+        if (overlay) overlay.classList.remove('is-split');
+      }
+      this._syncControls();
       this._renderGrid();
     },
 
@@ -623,14 +828,39 @@
     setMinimized(val) {
       this.minimized = Boolean(val);
       if (!this.activeCall) return;
-      document.getElementById('call-overlay').classList.toggle('hidden', this.minimized);
+      const overlay = document.getElementById('call-overlay');
+      if (this.minimized) {
+        document.body.classList.remove('call-split-active', 'split-show-list');
+        if (overlay) overlay.classList.remove('is-split');
+      } else if (this.splitView) {
+        document.body.classList.add('call-split-active');
+        if (overlay) overlay.classList.add('is-split');
+      }
+      overlay.classList.toggle('hidden', this.minimized);
       document.getElementById('call-minimized-pill').classList.toggle('hidden', !this.minimized);
+      this._syncControls();
     },
 
     _syncControls() {
       document.getElementById('call-mute-btn').classList.toggle('active', this.muted);
       document.getElementById('call-video-btn').classList.toggle('active', !this.videoOff);
       document.getElementById('call-screen-btn').classList.toggle('active', this.screenSharing);
+      const flipBtn = document.getElementById('call-flip-btn');
+      if (flipBtn) {
+        flipBtn.classList.toggle('active-cam-back', this.facingMode === 'environment' && !this.videoOff);
+        flipBtn.classList.toggle('dimmed', this.videoOff || this.screenSharing);
+        flipBtn.title = this.facingMode === 'environment' ? 'Switch to Front Camera' : 'Switch to Back Camera';
+      }
+      const splitBtn = document.getElementById('call-split-btn');
+      const splitTopBtn = document.getElementById('call-split-top-btn');
+      if (splitBtn) {
+        splitBtn.classList.toggle('active-split', this.splitView);
+        splitBtn.title = this.splitView ? 'Expand Full Video Call' : 'Split Window: Call + Chat together';
+      }
+      if (splitTopBtn) {
+        splitTopBtn.classList.toggle('active-split', this.splitView);
+        splitTopBtn.title = this.splitView ? 'Expand Full Video Call' : 'Split View: Video Call + Chat together';
+      }
     },
 
     // Reuse existing video tiles so streams NEVER freeze/flicker/restart!
@@ -676,7 +906,7 @@
           grid.appendChild(tile);
         }
 
-        tile.className = `call-tile ${isMe && !this.screenSharing ? 'mirror' : ''} ${isConnecting ? 'connecting' : ''}`;
+        tile.className = `call-tile ${isMe && !this.screenSharing && this.facingMode === 'user' ? 'mirror' : ''} ${isConnecting ? 'connecting' : ''}`;
 
         const videoEl = tile.querySelector('video');
         const fallbackEl = tile.querySelector('.call-tile-fallback');
@@ -782,7 +1012,13 @@
       this.activeCall = null;
       this.minimized = false;
       this.screenSharing = false;
-      document.getElementById('call-overlay').classList.add('hidden');
+      this.splitView = false;
+      this.facingMode = 'user';
+      this.currentVideoDeviceId = null;
+      document.body.classList.remove('call-split-active', 'split-show-list');
+      const overlay = document.getElementById('call-overlay');
+      overlay.classList.remove('is-split');
+      overlay.classList.add('hidden');
       document.getElementById('call-minimized-pill').classList.add('hidden');
       this._clearNotice();
     }

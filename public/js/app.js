@@ -330,7 +330,8 @@
       getCurrentUser: () => state.user,
       getUsers: () => state.users,
       openModal,
-      closeModal
+      closeModal,
+      openConversation: (convId) => { if (convId) openConversation(convId); }
     });
 
     socket.on('presence:snapshot', ({ onlineUserIds }) => {
@@ -685,6 +686,10 @@
     reqIdInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendReqById(); });
 
     document.getElementById('mobile-back-btn').addEventListener('click', () => {
+      if (document.body.classList.contains('call-split-active')) {
+        document.body.classList.toggle('split-show-list');
+        return;
+      }
       document.body.classList.remove('mobile-chat-open');
     });
     document.getElementById('chat-header-avatar').addEventListener('click', (e) => {
@@ -985,6 +990,7 @@
     document.getElementById('empty-state').classList.add('hidden');
     document.getElementById('chat-view').classList.remove('hidden');
     document.body.classList.add('mobile-chat-open');
+    document.body.classList.remove('split-show-list');
 
     renderConversations();
     renderChatHeader();

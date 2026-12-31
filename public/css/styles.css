@@ -1867,6 +1867,117 @@ button, input, textarea { font-family: inherit; color: inherit; }
   border-color: #fff;
   box-shadow: 0 6px 18px rgba(255, 255, 255, 0.24);
 }
+.ctrl-btn.dimmed {
+  opacity: 0.55;
+}
+.ctrl-btn.active-cam-back {
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(34, 211, 238, 0.38);
+}
+.ctrl-btn.active-split,
+.call-topbar-right .icon-btn.light.active-split {
+  background: var(--tri-grad);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #fff;
+  box-shadow: 0 6px 18px var(--accent-glow);
+}
+.ctrl-btn.is-flipping svg {
+  animation: camFlipSpin 0.38s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes camFlipSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(0.86); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+/* ================= SPLIT WINDOW: VIDEO CALL + LIVE CHAT ================= */
+.call-overlay.is-split {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  right: auto;
+  width: clamp(350px, 44vw, 560px);
+  height: 100vh;
+  height: 100dvh;
+  z-index: 60;
+  border-right: 1.5px solid var(--border-strong);
+  box-shadow: 12px 0 38px rgba(0, 0, 0, 0.45);
+}
+.call-overlay.is-split .call-topbar {
+  padding: 12px 16px;
+}
+.call-overlay.is-split .call-topbar h3 {
+  font-size: 17px;
+}
+.call-overlay.is-split .call-grid {
+  padding: 8px 14px;
+  gap: 10px;
+}
+.call-overlay.is-split .call-grid.count-2 {
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.call-overlay.is-split .call-tile {
+  border-radius: 18px;
+  max-height: 100%;
+}
+.call-overlay.is-split .call-tile-avatar {
+  width: 78px;
+  height: 78px;
+  font-size: 28px;
+}
+.call-overlay.is-split .call-controls {
+  margin: 10px 10px 16px;
+  padding: 8px 12px;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+}
+.call-overlay.is-split .ctrl-btn {
+  width: 42px;
+  height: 42px;
+}
+.call-overlay.is-split .ctrl-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.call-overlay.is-split .ctrl-btn.end {
+  width: 52px;
+}
+
+body.call-split-active .app-shell {
+  margin-left: clamp(350px, 44vw, 560px);
+  width: calc(100% - clamp(350px, 44vw, 560px));
+}
+body.call-split-active .nav-rail,
+body.call-split-active .sidebar {
+  display: none;
+}
+body.call-split-active .main-panel {
+  width: 100%;
+  min-width: 0;
+}
+body.call-split-active .mobile-back-btn {
+  display: inline-flex;
+}
+body.call-split-active.split-show-list .sidebar {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+body.call-split-active.split-show-list .main-panel {
+  display: none;
+}
+body.call-split-active .info-drawer {
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 75;
+  box-shadow: -10px 0 32px rgba(0, 0, 0, 0.4);
+}
 .ctrl-btn.end {
   width: 68px;
   border-radius: 999px;
@@ -2682,8 +2793,102 @@ button, input, textarea { font-family: inherit; color: inherit; }
   .messages-list { padding: 14px 12px 18px; }
   .call-grid { padding: 8px 14px; }
   .call-grid.count-2 { grid-template-columns: 1fr; }
-  .call-controls { gap: 10px; padding: 9px 14px; }
-  .ctrl-btn { width: 48px; height: 48px; }
-  .ctrl-btn.end { width: 60px; }
+  .call-controls { gap: 7px; padding: 8px 10px; max-width: calc(100% - 16px); }
+  .ctrl-btn { width: 42px; height: 42px; }
+  .ctrl-btn svg { width: 19px; height: 19px; }
+  .ctrl-btn.end { width: 54px; }
   .status-viewer-card { border-radius: 0; }
+
+  /* Mobile Split Window: Call on TOP (42%), Live Chat on BOTTOM (58%) */
+  .call-overlay.is-split {
+    inset: 0 0 auto 0;
+    width: 100%;
+    height: 42dvh;
+    border-right: none;
+    border-bottom: 1.5px solid var(--border-strong);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+  .call-overlay.is-split .call-topbar {
+    padding: 8px 12px 4px;
+  }
+  .call-overlay.is-split .call-lock-badge {
+    display: none;
+  }
+  .call-overlay.is-split .call-topbar h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .call-overlay.is-split .call-status-text {
+    font-size: 11.5px;
+  }
+  .call-overlay.is-split .call-topbar-right .icon-btn.light {
+    width: 32px;
+    height: 32px;
+  }
+  .call-overlay.is-split .call-grid {
+    padding: 4px 10px;
+    gap: 8px;
+  }
+  .call-overlay.is-split .call-grid.count-2 {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: 1fr;
+  }
+  .call-overlay.is-split .call-tile {
+    border-radius: 14px;
+  }
+  .call-overlay.is-split .call-tile-avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 22px;
+  }
+  .call-overlay.is-split .call-tile-label {
+    left: 8px;
+    bottom: 8px;
+    padding: 3px 9px;
+    font-size: 11px;
+  }
+  .call-overlay.is-split .call-controls {
+    margin: 4px 8px 8px;
+    padding: 5px 10px;
+    gap: 7px;
+  }
+  .call-overlay.is-split .ctrl-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .call-overlay.is-split .ctrl-btn.end {
+    width: 48px;
+  }
+  body.call-split-active .app-shell {
+    margin-left: 0;
+    margin-top: 42dvh;
+    width: 100%;
+    height: 58dvh;
+  }
+  body.call-split-active .sidebar {
+    height: 58dvh;
+    padding-bottom: 0;
+  }
+  body.call-split-active .main-panel {
+    position: fixed;
+    top: 42dvh;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 58dvh;
+    transform: translateX(0);
+  }
+  body.call-split-active.split-show-list .main-panel {
+    display: none;
+  }
+  body.call-split-active.split-show-list .sidebar {
+    display: flex;
+    width: 100%;
+  }
+  body.call-split-active .info-drawer {
+    top: 42dvh;
+    height: 58dvh;
+    width: 100%;
+    z-index: 75;
+  }
 }
